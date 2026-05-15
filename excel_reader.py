@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from pathlib import Path
 
 
 COLUMN_MAP = {
@@ -18,8 +19,8 @@ COLUMN_MAP = {
     24: "dB_rating",
     25: "dropseals",
     31: "leaf_width",
-    32: "leaf_height",
-    33: "leaf_thickness",
+    33: "leaf_height",
+    35: "leaf_thickness",
     71: "handing",
     72: "lock_and_latch",
     74: "primary_lock_code",
@@ -35,12 +36,19 @@ def _clean(value):
 
 
 def read_schedule(filepath: str) -> list[dict]:
-    df = pd.read_excel(
-        filepath,
-        header=11,
-        dtype=str,
-        engine="openpyxl",
-    )
+    suffix = Path(filepath).suffix.lower()
+    if suffix == ".csv":
+        try:
+            df = pd.read_csv(filepath, header=11, dtype=str, encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            df = pd.read_csv(filepath, header=11, dtype=str, encoding="cp1252")
+    else:
+        df = pd.read_excel(
+            filepath,
+            header=11,
+            dtype=str,
+            engine="openpyxl",
+        )
 
     # Drop rows where every cell is NaN
     df = df.dropna(how="all")
@@ -79,8 +87,8 @@ def read_schedule(filepath: str) -> list[dict]:
             "dB_rating": get(24),
             "dropseals": get(25),
             "leaf_width": get(31),
-            "leaf_height": get(32),
-            "leaf_thickness": get(33),
+            "leaf_height": get(33),
+            "leaf_thickness": get(35),
             "handing": get(71),
             "lock_and_latch": get(72),
             "primary_lock_code": get(74),

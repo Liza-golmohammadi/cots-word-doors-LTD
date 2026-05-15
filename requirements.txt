@@ -1,5 +1,6 @@
 flask
 openpyxl
 pandas
-anthropic
 python-dotenv
+pypdf
+google-generativeai

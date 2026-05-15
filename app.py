@@ -1,41 +1,36 @@
 import json
 import os
-import re
 import tempfile
+import uuid
 
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
-import anthropic
+from compliance_ai import build_checker
 from excel_reader import read_schedule
+
 
 load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "cotswold-dev-secret-change-me")
 
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+SESSION_STORE: dict[str, dict[str, object]] = {}
 
-COMPLIANCE_SYSTEM = """Act as a human-in-the-loop AI specification checking assistant for Cotswold Doors Ltd.
 
-You will receive a list of door specifications as JSON. For each door, check the following rules and flag issues:
+def _session_id() -> str:
+    if "session_id" not in session:
+        session["session_id"] = uuid.uuid4().hex
+    return session["session_id"]
 
-RULES:
-- If fire_rating is FD30s or FD60s and field_of_application is empty or missing, flag RED: "No field of application reference — compliance cannot be confirmed"
-- If fire_rating is FD30s or FD60s and door_description contains "softwood", flag RED: "Softwood material may not meet fire door requirements — check field of application"
-- If fire_rating is FD30s or FD60s and dropseals is empty or "NOR810" is missing, flag AMBER: "Smoke seal not confirmed"
-- If dB_rating is present but vision_panel info is empty, flag AMBER: "Acoustic rating specified but no vision panel detail — check glass spec"
-- If schedule_size is "*Existing" and survey_SOW is empty, flag AMBER: "Existing opening — no survey dimensions recorded"
-- If lock_and_latch is empty or "-", flag AMBER: "No lock/latch specified"
-- Otherwise flag GREEN: "No issues found"
 
-Return ONLY a valid JSON array (no markdown fences, no extra text). Each item must have:
-- door_ref
-- fire_rating
-- status (RED / AMBER / GREEN)
-- issues (array of issue strings)
-- erp_ready (true if status is GREEN, false otherwise)
-- human_action (string summarising what the reviewer needs to do, or "None" if GREEN)"""
+def _get_session_value(key: str, default):
+    return SESSION_STORE.get(_session_id(), {}).get(key, default)
+
+
+def _set_session_value(key: str, value) -> None:
+    SESSION_STORE.setdefault(_session_id(), {})[key] = value
 
 
 @app.route("/")
@@ -67,13 +62,13 @@ def extract():
     finally:
         os.unlink(tmp_path)
 
-    session["doors"] = doors
+    _set_session_value("doors", doors)
     return redirect(url_for("review"))
 
 
 @app.route("/review")
 def review():
-    doors = session.get("doors", [])
+    doors = _get_session_value("doors", [])
     if not doors:
         flash("No data to review. Please upload a schedule first.")
         return redirect(url_for("index"))
@@ -82,7 +77,7 @@ def review():
 
 @app.route("/confirm", methods=["POST"])
 def confirm():
-    doors = session.get("doors", [])
+    doors = _get_session_value("doors", [])
     if not doors:
         flash("Session expired. Please upload again.")
         return redirect(url_for("index"))
@@ -93,66 +88,44 @@ def confirm():
         prefix = f"door_{i}_"
         updated_door = dict(door)
         for field in [
-            "door_ref", "level", "location", "fire_rating",
-            "door_description", "field_of_application",
-            "dropseals", "lock_and_latch", "price",
+            "door_ref",
+            "level",
+            "location",
+            "fire_rating",
+            "door_description",
+            "field_of_application",
+            "dropseals",
+            "lock_and_latch",
+            "price",
         ]:
             key = f"{prefix}{field}"
             if key in form:
                 updated_door[field] = form[key]
         updated.append(updated_door)
 
-    session["doors"] = updated
+    _set_session_value("doors", updated)
     return redirect(url_for("check"))
 
 
 @app.route("/check")
 def check():
-    doors = session.get("doors", [])
+    doors = _get_session_value("doors", [])
     if not doors:
         flash("No data to check. Please upload a schedule first.")
         return redirect(url_for("index"))
 
-    if not ANTHROPIC_API_KEY:
-        flash("ANTHROPIC_API_KEY not set in .env file.")
+    if not os.environ.get("GEMINI_API_KEY"):
+        flash("GEMINI_API_KEY not set in .env file.")
         return redirect(url_for("index"))
 
-    client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-
     try:
-        message = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=8192,
-            system=COMPLIANCE_SYSTEM,
-            messages=[
-                {
-                    "role": "user",
-                    "content": json.dumps(doors, ensure_ascii=False, indent=2),
-                }
-            ],
-        )
+        checker = build_checker(model_name=GEMINI_MODEL)
+        results = checker.check_doors(doors)
     except Exception as exc:
-        flash(f"Claude API error: {exc}")
+        flash(f"Gemini compliance check error: {exc}")
         return redirect(url_for("review"))
 
-    raw_text = message.content[0].text if message.content else ""
-
-    # Strip markdown fences if present
-    raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text.strip())
-    raw_text = re.sub(r"\s*```$", "", raw_text)
-
-    try:
-        results = json.loads(raw_text)
-    except json.JSONDecodeError:
-        flash(f"Could not parse Claude response as JSON. Raw: {raw_text[:300]}")
-        return redirect(url_for("review"))
-
-    door_map = {d["door_ref"]: d for d in doors}
-    for r in results:
-        original = door_map.get(r.get("door_ref"), {})
-        r.setdefault("location", original.get("location", ""))
-
-    session["results"] = results
+    _set_session_value("results", results)
 
     total = len(results)
     red_count = sum(1 for r in results if r.get("status") == "RED")
@@ -173,7 +146,7 @@ def check():
 
 @app.route("/download_results")
 def download_results():
-    results = session.get("results", [])
+    results = _get_session_value("results", [])
     response = app.response_class(
         response=json.dumps(results, ensure_ascii=False, indent=2),
         status=200,
