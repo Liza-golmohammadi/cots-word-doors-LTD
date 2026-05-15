@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotswold Doors — Compliance Results</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0a1628;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #081020;
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #00b4b4;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header h1 span { color: #00b4b4; }
+
+    .breadcrumb { color: #8ba3c4; font-size: 0.85rem; }
+    .breadcrumb a { color: #00b4b4; text-decoration: none; }
+
+    main { padding: 32px 24px 60px; }
+
+    /* Summary cards */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .stat-card {
+      background: #0d1e38;
+      border: 1px solid #1a2f50;
+      border-radius: 10px;
+      padding: 20px 24px;
+      text-align: center;
+    }
+
+    .stat-card .number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-card .label {
+      font-size: 0.78rem;
+      color: #8ba3c4;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-total .number  { color: #fff; }
+    .stat-red .number    { color: #e74c3c; }
+    .stat-amber .number  { color: #f39c12; }
+    .stat-green .number  { color: #2ecc71; }
+    .stat-erp .number    { color: #00b4b4; }
+
+    /* Actions bar */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .actions h2 { font-size: 1.2rem; }
+
+    .btn-download {
+      background: #00b4b4;
+      color: #0a1628;
+      border: none;
+      padding: 11px 28px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-download:hover { background: #00cfcf; }
+
+    .btn-back {
+      background: transparent;
+      color: #8ba3c4;
+      border: 1px solid #1a2f50;
+      padding: 10px 22px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.2s;
+    }
+    .btn-back:hover { border-color: #00b4b4; color: #00b4b4; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #1a2f50; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 900px;
+    }
+
+    thead { background: #081020; }
+
+    th {
+      padding: 13px 14px;
+      text-align: left;
+      color: #00b4b4;
+      font-weight: 600;
+      white-space: nowrap;
+      border-bottom: 2px solid #1a2f50;
+    }
+
+    tbody tr { border-bottom: 1px solid #1a2f50; transition: background 0.15s; }
+    tbody tr:hover { background: rgba(0,180,180,0.04); }
+
+    td { padding: 12px 14px; vertical-align: top; }
+
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge-RED   { background: rgba(231,76,60,0.15);  color: #e74c3c; border: 1px solid rgba(231,76,60,0.4); }
+    .badge-AMBER { background: rgba(243,156,18,0.15); color: #f39c12; border: 1px solid rgba(243,156,18,0.4); }
+    .badge-GREEN { background: rgba(46,204,113,0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.4); }
+
+    /* ERP ready */
+    .erp-yes { color: #2ecc71; font-weight: 700; }
+    .erp-no  { color: #e74c3c; font-weight: 700; }
+
+    /* Issues list */
+    .issues { list-style: none; }
+    .issues li { margin-bottom: 4px; color: #ccd6e8; font-size: 0.82rem; }
+    .issues li::before { content: "• "; color: #8ba3c4; }
+
+    /* Human action */
+    .human-action { color: #f39c12; font-size: 0.83rem; }
+    .human-none   { color: #4a6080; font-size: 0.83rem; font-style: italic; }
+
+    /* Row colouring by status */
+    tr.row-RED   { border-left: 3px solid #e74c3c; }
+    tr.row-AMBER { border-left: 3px solid #f39c12; }
+    tr.row-GREEN { border-left: 3px solid #2ecc71; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cotswold Doors <span>AI Spec Checker</span></h1>
+    <div class="breadcrumb">
+      <a href="/">Upload</a> › <a href="/review">Review</a> › <strong>Results</strong>
+    </div>
+  </header>
+
+  <main>
+    <!-- Summary -->
+    <div class="summary">
+      <div class="stat-card stat-total">
+        <div class="number">{{ total }}</div>
+        <div class="label">Total Items</div>
+      </div>
+      <div class="stat-card stat-red">
+        <div class="number">{{ red_count }}</div>
+        <div class="label">Red Flags</div>
+      </div>
+      <div class="stat-card stat-amber">
+        <div class="number">{{ amber_count }}</div>
+        <div class="label">Amber Flags</div>
+      </div>
+      <div class="stat-card stat-green">
+        <div class="number">{{ green_count }}</div>
+        <div class="label">Green / Clear</div>
+      </div>
+      <div class="stat-card stat-erp">
+        <div class="number">{{ erp_count }}</div>
+        <div class="label">ERP Ready</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <h2>Compliance Check Results</h2>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <a href="/review" class="btn-back">&#8592; Back to Review</a>
+        <a href="/download_results" class="btn-download">
+          &#8595; Download ERP JSON
+        </a>
+      </div>
+    </div>
+
+    <!-- Results table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Door Ref</th>
+            <th>Location</th>
+            <th>Fire Rating</th>
+            <th>Status</th>
+            <th>Issues</th>
+            <th>Human Action Required</th>
+            <th>ERP Ready</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr class="row-{{ r.status }}">
+            <td><strong>{{ r.door_ref }}</strong></td>
+            <td>{{ r.location }}</td>
+            <td>{{ r.fire_rating or '—' }}</td>
+            <td>
+              <span class="badge badge-{{ r.status }}">{{ r.status }}</span>
+            </td>
+            <td>
+              {% if r.issues %}
+                <ul class="issues">
+                  {% for issue in r.issues %}
+                    <li>{{ issue }}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <span style="color:#4a6080;font-style:italic;">None</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.human_action and r.human_action != 'None' %}
+                <span class="human-action">{{ r.human_action }}</span>
+              {% else %}
+                <span class="human-none">None</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.erp_ready %}
+                <span class="erp-yes">&#10003; Yes</span>
+              {% else %}
+                <span class="erp-no">&#10007; No</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

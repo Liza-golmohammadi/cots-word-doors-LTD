@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotswold Doors — Schedule Checker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0a1628;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    header {
+      width: 100%;
+      background: #081020;
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-bottom: 3px solid #00b4b4;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+
+    header span {
+      color: #00b4b4;
+    }
+
+    .card {
+      background: #0d1e38;
+      border: 1px solid #1a2f50;
+      border-radius: 12px;
+      padding: 48px 56px;
+      max-width: 520px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      margin-top: 80px;
+    }
+
+    .card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .card p {
+      color: #8ba3c4;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .drop-zone {
+      border: 2px dashed #00b4b4;
+      border-radius: 8px;
+      padding: 36px 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 24px;
+    }
+
+    .drop-zone:hover { background: rgba(0,180,180,0.06); }
+
+    .drop-zone svg {
+      width: 48px;
+      height: 48px;
+      color: #00b4b4;
+      margin-bottom: 12px;
+    }
+
+    .drop-zone p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #8ba3c4;
+    }
+
+    .drop-zone p strong { color: #00b4b4; }
+
+    input[type="file"] { display: none; }
+
+    .file-name {
+      font-size: 0.85rem;
+      color: #00b4b4;
+      margin-bottom: 20px;
+      min-height: 20px;
+    }
+
+    button[type="submit"] {
+      background: #00b4b4;
+      color: #0a1628;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: 0.03em;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button[type="submit"]:hover { background: #00cfcf; }
+    button[type="submit"]:active { transform: scale(0.98); }
+
+    .flash {
+      background: #2a0d0d;
+      border: 1px solid #c0392b;
+      color: #e74c3c;
+      border-radius: 6px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cotswold Doors <span>AI Spec Checker</span></h1>
+  </header>
+
+  <div class="card">
+    <h2>Upload Door Schedule</h2>
+    <p>Upload your Cotswold Doors Excel schedule (.xlsx) to extract specifications and run an AI compliance check.</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form action="/extract" method="post" enctype="multipart/form-data" id="uploadForm">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <p><strong>Click to browse</strong> or drag and drop</p>
+        <p>.xlsx files only</p>
+      </div>
+      <input type="file" name="schedule" id="fileInput" accept=".xlsx,.xls,.csv">
+      <div class="file-name" id="fileName"></div>
+      <button type="submit">Extract &amp; Review</button>
+    </form>
+  </div>
+
+  <script>
+    const input = document.getElementById('fileInput');
+    const nameEl = document.getElementById('fileName');
+    const zone = document.getElementById('dropZone');
+
+    input.addEventListener('change', () => {
+      nameEl.textContent = input.files[0]?.name || '';
+    });
+
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.background = 'rgba(0,180,180,0.1)'; });
+    zone.addEventListener('dragleave', () => { zone.style.background = ''; });
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.style.background = '';
+      if (e.dataTransfer.files.length) {
+        input.files = e.dataTransfer.files;
+        nameEl.textContent = input.files[0].name;
+      }
+    });
+  </script>
+</body>
+</html>

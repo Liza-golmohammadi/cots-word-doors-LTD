@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotswold Doors — Review Extracted Data</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0a1628;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #081020;
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #00b4b4;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header h1 span { color: #00b4b4; }
+
+    .breadcrumb { color: #8ba3c4; font-size: 0.85rem; }
+    .breadcrumb a { color: #00b4b4; text-decoration: none; }
+
+    main { padding: 32px 24px 80px; max-width: 100%; overflow-x: auto; }
+
+    h2 { font-size: 1.3rem; margin-bottom: 6px; }
+    .subtitle { color: #8ba3c4; font-size: 0.9rem; margin-bottom: 24px; }
+
+    .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #1a2f50; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 1100px;
+    }
+
+    thead {
+      background: #081020;
+      position: sticky;
+      top: 61px;
+    }
+
+    th {
+      padding: 12px 10px;
+      text-align: left;
+      color: #00b4b4;
+      font-weight: 600;
+      white-space: nowrap;
+      border-bottom: 2px solid #1a2f50;
+    }
+
+    tbody tr { border-bottom: 1px solid #1a2f50; }
+    tbody tr:hover { background: rgba(0,180,180,0.04); }
+
+    td { padding: 6px 6px; vertical-align: middle; }
+
+    td input {
+      background: #0d1e38;
+      border: 1px solid #1a2f50;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 4px;
+      width: 100%;
+      font-size: 0.82rem;
+      transition: border-color 0.15s;
+    }
+
+    td input:focus {
+      outline: none;
+      border-color: #00b4b4;
+      background: #0a1628;
+    }
+
+    .badge-screen {
+      background: #1a2f50;
+      color: #8ba3c4;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .sticky-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #081020;
+      border-top: 2px solid #00b4b4;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sticky-footer p { color: #8ba3c4; font-size: 0.88rem; }
+
+    .btn-confirm {
+      background: #00b4b4;
+      color: #0a1628;
+      border: none;
+      padding: 13px 40px;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.2s;
+    }
+
+    .btn-confirm:hover { background: #00cfcf; }
+
+    .btn-back {
+      background: transparent;
+      color: #8ba3c4;
+      border: 1px solid #1a2f50;
+      padding: 12px 28px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: border-color 0.2s;
+    }
+    .btn-back:hover { border-color: #00b4b4; color: #00b4b4; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cotswold Doors <span>AI Spec Checker</span></h1>
+    <div class="breadcrumb">
+      <a href="/">Upload</a> › <strong>Review</strong> › Check
+    </div>
+  </header>
+
+  <main>
+    <h2>Review Extracted Specifications</h2>
+    <p class="subtitle">
+      {{ doors|length }} item(s) extracted. Edit any fields below before running the AI compliance check.
+    </p>
+
+    <form action="/confirm" method="post">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Type</th>
+              <th>Door Ref</th>
+              <th>Level</th>
+              <th>Location</th>
+              <th>Fire Rating</th>
+              <th>Material / Description</th>
+              <th>Field of Application Ref</th>
+              <th>Smoke Seal / Dropseals</th>
+              <th>Lock &amp; Latch</th>
+              <th>Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for door in doors %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>
+                {% if door.item_type == 'screen' %}
+                  <span class="badge-screen">Screen</span>
+                {% else %}
+                  Door
+                {% endif %}
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_door_ref"
+                       value="{{ door.door_ref }}" style="min-width:80px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_level"
+                       value="{{ door.level }}" style="min-width:70px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_location"
+                       value="{{ door.location }}" style="min-width:120px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_fire_rating"
+                       value="{{ door.fire_rating }}" style="min-width:80px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_door_description"
+                       value="{{ door.door_description }}" style="min-width:180px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_field_of_application"
+                       value="{{ door.field_of_application }}" style="min-width:120px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_dropseals"
+                       value="{{ door.dropseals }}" style="min-width:100px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_lock_and_latch"
+                       value="{{ door.lock_and_latch }}" style="min-width:120px">
+              </td>
+              <td>
+                <input type="text" name="door_{{ loop.index0 }}_price"
+                       value="{{ door.price }}" style="min-width:80px">
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sticky-footer">
+        <a href="/" class="btn-back">&#8592; Start Over</a>
+        <p>Make corrections above, then confirm to run AI check</p>
+        <button type="submit" class="btn-confirm">Confirm &amp; Run AI Check &#8594;</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
